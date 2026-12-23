@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}{{ cfg.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ cfg.title }}</h1>
+    <p class="page-subtitle">{{ cfg.description|default:"Search, create, edit, delete, and export records." }} ({{ total_count }} total)</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'dashboard:admin_home' %}" class="btn btn-outline btn-sm"><i data-lucide="arrow-left"></i> Admin Home</a>
+    <a href="?export=csv{% if q %}&q={{ q|urlencode }}{% endif %}" class="btn btn-blue btn-sm"><i data-lucide="download"></i> Export CSV</a>
+    {% if module_slug == 'grading' %}
+      <form method="post" action="{% url 'dashboard:admin_recalculate_results' %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-mint btn-sm"><i data-lucide="refresh-cw"></i> Recalculate Results</button>
+      </form>
+    {% endif %}
+    {% if cfg.can_create %}
+      <a href="{% url 'dashboard:admin_module_create' module_slug %}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add {{ cfg.singular }}</a>
+    {% endif %}
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Search {{ cfg.title|lower }}...">
+  <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="search"></i> Search</button>
+  {% if q %}<a href="{% url 'dashboard:admin_module_list' module_slug %}" class="btn btn-outline btn-sm">Clear</a>{% endif %}
+</form>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  {% if rows %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% for h in cfg.headers %}<th>{{ h }}</th>{% endfor %}
+          <th style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          {% for cell in row.cells %}
+            <td class="{% if forloop.first %}td-strong{% endif %}">{{ cell }}</td>
+          {% endfor %}
+          <td>
+            <div class="actions-cell" style="justify-content:flex-end;">
+              {% if cfg.is_student %}
+                <a href="{% url 'dashboard:admin_student_detail' row.pk %}" class="btn btn-soft btn-sm" title="View Dossier"><i data-lucide="eye"></i> View</a>
+              {% endif %}
+              <a href="{% url 'dashboard:admin_module_edit' module_slug row.pk %}" class="btn btn-outline btn-sm" title="Edit"><i data-lucide="pencil"></i> Edit</a>
+              <form method="post" action="{% url 'dashboard:admin_module_delete' module_slug row.pk %}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm" data-confirm-title="Delete {{ cfg.singular }}" data-confirm="Are you sure you want to permanently delete this {{ cfg.singular|lower }}?"><i data-lucide="trash-2"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i data-lucide="{{ cfg.icon }}"></i></div>
+    <h3>No records found.</h3>
+    <p>{% if cfg.can_create %}Add your first {{ cfg.singular|lower }} to get started.{% else %}No records match your current search.{% endif %}</p>
+    {% if cfg.can_create %}<a href="{% url 'dashboard:admin_module_create' module_slug %}" class="btn btn-primary btn-sm">Add {{ cfg.singular }}</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Announcements</h1><p class="page-subtitle">Stay informed with college and department notices.</p></div></div>
+
+<form class="filter-bar" method="get">
+  <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Search announcements...">
+  <select name="category" class="form-select"><option value="">All Categories</option>{% for c, l in categories %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button type="submit" class="btn btn-primary btn-sm">Search</button>
+</form>
+
+{% if page_obj.object_list %}
+<div class="list-stack">
+  {% for ann in page_obj %}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+      <div style="display:flex;gap:6px;align-items:center;">
+        {% if ann.is_pinned %}<span class="pill pill-pink">Pinned</span>{% endif %}
+        <span class="pill pill-lavender">{{ ann.category }}</span>
+        {% if ann.department %}<span class="pill pill-blue">{{ ann.department.name }}</span>{% endif %}
+      </div>
+      <span style="font-size:12px;color:var(--text-muted);">{{ ann.created_at|date:"M d, Y H:i" }}</span>
+    </div>
+    <h3 style="margin:0 0 6px;font-size:16.5px;">{{ ann.title }}</h3>
+    <p style="margin:0;color:var(--text-secondary);white-space:pre-line;">{{ ann.content }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% else %}
+<div class="card"><div class="empty-state"><div class="empty-icon"><i data-lucide="megaphone"></i></div><h3>No announcements posted yet.</h3><p>College notices published by administrators will appear here.</p></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Profile</h1>
+    <p class="page-subtitle">View and manage your personal, academic, and emergency details.</p>
+  </div>
+  <div class="header-actions">
+    {% if profile %}
+      <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary"><i data-lucide="pencil"></i> Edit Profile</a>
+    {% endif %}
+    <a href="{% url 'accounts:change_password' %}" class="btn btn-outline"><i data-lucide="key-round"></i> Change Password</a>
+  </div>
+</div>
+
+{% if profile %}
+<div class="card mb-3">
+  <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+    {% if profile.profile_picture %}
+      <img src="{{ profile.profile_picture.url }}" alt="{{ profile.full_name }}" class="avatar avatar-xl">
+    {% else %}
+      <div class="avatar avatar-xl">{{ profile.initials }}</div>
+    {% endif %}
+    <div>
+      <h2 style="margin:0 0 6px;font-size:21px;">{{ profile.full_name }}</h2>
+      <div class="meta-pills">
+        <span class="pill pill-lavender"><i data-lucide="hash" style="width:12px;height:12px;"></i> {{ profile.register_number }}</span>
+        <span class="pill pill-blue">{{ profile.display_department }}</span>
+        <span class="pill pill-mint">Year {{ profile.year_of_study }} · Semester {{ profile.semester }}</span>
+        <span class="pill {% if profile.academic_status == 'Active' %}pill-mint{% else %}pill-peach{% endif %}">{{ profile.academic_status }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="user"></i> Personal Details</h3></div>
+    <div class="kv-grid">
+      <div class="kv-item"><div class="kv-label">Full Name</div><div class="kv-val">{{ profile.full_name }}</div></div>
+      <div class="kv-item"><div class="kv-label">Register Number</div><div class="kv-val">{{ profile.register_number }}</div></div>
+      <div class="kv-item"><div class="kv-label">Date of Birth</div><div class="kv-val">{{ profile.date_of_birth|default:"Not provided" }}</div></div>
+      <div class="kv-item"><div class="kv-label">Gender</div><div class="kv-val">{{ profile.gender|default:"Not specified" }}</div></div>
+      <div class="kv-item"><div class="kv-label">Email Address</div><div class="kv-val">{{ profile.email }}</div></div>
+      <div class="kv-item"><div class="kv-label">Phone Number</div><div class="kv-val">{{ profile.phone_number }}</div></div>
+      <div class="kv-item" style="grid-column:1/-1;"><div class="kv-label">Address</div><div class="kv-val">{{ profile.address|default:"Not provided" }}</div></div>
+    </div>
+  </div>
+
+  <div class="grid" style="gap:18px;">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title"><i data-lucide="graduation-cap"></i> Academic Details</h3></div>
+      <div class="kv-grid">
+        <div class="kv-item"><div class="kv-label">Department</div><div class="kv-val">{{ profile.display_department }}</div></div>
+        <div class="kv-item"><div class="kv-label">Degree / Course</div><div class="kv-val">{{ profile.degree_course }}</div></div>
+        <div class="kv-item"><div class="kv-label">Year of Study</div><div class="kv-val">{{ profile.get_year_of_study_display }}</div></div>
+        <div class="kv-item"><div class="kv-label">Semester</div><div class="kv-val">{{ profile.get_semester_display }}</div></div>
+        <div class="kv-item"><div class="kv-label">Admission Date</div><div class="kv-val">{{ profile.admission_date|default:"Not set" }}</div></div>
+        <div class="kv-item"><div class="kv-label">Academic Status</div><div class="kv-val">{{ profile.academic_status }}</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3 class="card-title"><i data-lucide="phone"></i> Guardian &amp; Emergency Details</h3></div>
+      <div class="kv-grid">
+        <div class="kv-item"><div class="kv-label">Parent / Guardian</div><div class="kv-val">{{ profile.guardian_name|default:"Not provided" }}</div></div>
+        <div class="kv-item"><div class="kv-label">Parent Contact</div><div class="kv-val">{{ profile.guardian_phone|default:"Not provided" }}</div></div>
+        <div class="kv-item" style="grid-column:1/-1;"><div class="kv-label">Emergency Contact</div><div class="kv-val">{{ profile.emergency_contact|default:"Not provided" }}</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="kv-grid">
+    <div class="kv-item"><div class="kv-label">Username</div><div class="kv-val">{{ request.user.username }}</div></div>
+    <div class="kv-item"><div class="kv-label">Email</div><div class="kv-val">{{ request.user.email|default:"Not set" }}</div></div>
+    <div class="kv-item"><div class="kv-label">Role</div><div class="kv-val">Administrator</div></div>
+    <div class="kv-item"><div class="kv-label">Joined</div><div class="kv-val">{{ request.user.date_joined|date:"M d, Y" }}</div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

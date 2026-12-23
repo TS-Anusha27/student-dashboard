@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+
+<!-- WELCOME BANNER -->
+<section class="welcome-banner">
+  <div class="welcome-left">
+    {% if profile and profile.profile_picture %}
+      <img src="{{ profile.profile_picture.url }}" alt="{{ profile.full_name }}" class="avatar avatar-lg">
+    {% else %}
+      <div class="avatar avatar-lg">{% if profile %}{{ profile.initials }}{% else %}{{ request.user.username|slice:":2"|upper }}{% endif %}</div>
+    {% endif %}
+    <div>
+      <h1>Welcome back, {% if profile %}{{ profile.full_name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}!</h1>
+      <div class="meta-pills">
+        {% if profile %}
+          <span class="pill pill-lavender"><i data-lucide="hash" style="width:12px;height:12px;"></i> {{ profile.register_number }}</span>
+          <span class="pill pill-blue">{{ profile.display_department }}</span>
+          <span class="pill pill-mint">Year {{ profile.year_of_study }}</span>
+          <span class="pill pill-peach">Semester {{ profile.semester }}</span>
+        {% else %}
+          <span class="pill pill-lavender">Administrator Account</span>
+        {% endif %}
+        <span class="pill pill-gray">{{ today|date:"l, M d, Y" }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="quick-actions" style="position:relative;z-index:1;">
+    <a href="{% url 'academics:attendance_create' %}" class="btn btn-soft btn-sm"><i data-lucide="plus"></i> Attendance</a>
+    <a href="{% url 'academics:assignment_create' %}" class="btn btn-blue btn-sm"><i data-lucide="plus"></i> Assignment</a>
+    <a href="{% url 'academics:course_create' %}" class="btn btn-mint btn-sm"><i data-lucide="plus"></i> Course</a>
+    <a href="{% url 'services:leave_create' %}" class="btn btn-peach btn-sm"><i data-lucide="calendar-off"></i> Apply Leave</a>
+  </div>
+</section>
+
+<!-- LOW ATTENDANCE ALERT -->
+{% if low_subjects %}
+<div class="alert alert-warning">
+  <i data-lucide="alert-triangle" style="width:18px;height:18px;flex-shrink:0;"></i>
+  <div>
+    <strong>Low Attendance Warning:</strong>
+    {% for s in low_subjects %}{{ s.subject }} ({{ s.percentage }}%){% if not forloop.last %}, {% endif %}{% endfor %}
+    — below the {{ threshold }}% threshold.
+  </div>
+</div>
+{% endif %}
+
+<!-- 6 DYNAMIC STATISTICS CARDS -->
+<section class="grid grid-6 mb-3">
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Attendance</div>
+      {% if attendance_pct is not None %}
+        <div class="stat-value">{{ attendance_pct }}%</div>
+        <div class="stat-sub">{{ att_overall.present|add:att_overall.late|add:att_overall.excused }} / {{ att_overall.total }} classes</div>
+      {% else %}
+        <div class="stat-empty">No data available yet.</div>
+      {% endif %}
+    </div>
+    <div class="stat-icon tone-lavender"><i data-lucide="check-square"></i></div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Total Subjects / Courses</div>
+      {% if total_courses > 0 %}
+        <div class="stat-value">{{ total_courses }}</div>
+        <div class="stat-sub">Enrolled records</div>
+      {% else %}
+        <div class="stat-empty">No data available yet.</div>
+      {% endif %}
+    </div>
+    <div class="stat-icon tone-blue"><i data-lucide="book-open"></i></div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Pending Assignments</div>
+      {% if pending_assignments_count > 0 or completed_assignments_count > 0 %}
+        <div class="stat-value">{{ pending_assignments_count }}</div>
+        <div class="stat-sub">Awaiting submission</div>
+      {% else %}
+        <div class="stat-empty">No data available yet.</div>
+      {% endif %}
+    </div>
+    <div class="stat-icon tone-peach"><i data-lucide="clock"></i></div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Upcoming Examinations</div>
+      {% if upcoming_exams_count > 0 %}
+        <div class="stat-value">{{ upcoming_exams_count }}</div>
+        <div class="stat-sub">Scheduled ahead</div>
+      {% else %}
+        <div class="stat-empty">No data available yet.</div>
+      {% endif %}
+    </div>
+    <div class="stat-icon tone-pink"><i data-lucide="file-text"></i></div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Completed Assignments</div>
+      {% if completed_assignments_count > 0 or pending_assignments_count > 0 %}
+        <div class="stat-value">{{ completed_assignments_count }}</div>
+        <div class="stat-sub">Submitted / evaluated</div>
+      {% else %}
+        <div class="stat-empty">No data available yet.</div>
+      {% endif %}
+    </div>
+    <div class="stat-icon tone-mint"><i data-lucide="check-circle-2"></i></div>
+  </div>
+
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Current CGPA</div>
+      {% if cgpa is not None %}
+        <div class="stat-value">{{ cgpa }}</div>
+        <div class="stat-sub">Across {{ results_count }} result(s)</div>
+      {% else %}
+        <div class="stat-empty">No data available yet.</div>
+      {% endif %}
+    </div>
+    <div class="stat-icon tone-lavender"><i data-lucide="award"></i></div>
+  </div>
+</section>
+
+<!-- CHARTS ROW -->
+<section class="grid grid-2 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="bar-chart-3"></i> Attendance Overview</h2>
+      <a href="{% url 'academics:attendance_list' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if subject_rows %}
+      <div class="chart-wrap"><canvas id="attendanceChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="bar-chart-2"></i></div>
+        <h3>No data available yet.</h3>
+        <p>Add attendance records to see subject-wise attendance bars dynamically.</p>
+        <a href="{% url 'academics:attendance_create' %}" class="btn btn-soft btn-sm">Add Attendance</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="trending-up"></i> Academic Performance</h2>
+      <a href="{% url 'academics:result_list' %}" class="btn btn-outline btn-sm">View Results</a>
+    </div>
+    {% if results_count > 0 %}
+      <div class="chart-wrap"><canvas id="performanceChart"></canvas></div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="trending-up"></i></div>
+        <h3>No data available yet.</h3>
+        <p>Enter semester results to track your academic performance trend.</p>
+        <a href="{% url 'academics:result_create' %}" class="btn btn-soft btn-sm">Add Result</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- TIMETABLE & ASSIGNMENTS -->
+<section class="grid grid-main-side mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="calendar-days"></i> Today's Timetable ({{ today_name }})</h2>
+      <a href="{% url 'academics:timetable_list' %}" class="btn btn-outline btn-sm">Full Timetable</a>
+    </div>
+    {% if today_timetable %}
+      <div class="list-stack">
+        {% for t in today_timetable %}
+        <div class="list-row">
+          <div class="list-row-left">
+            <span class="pill pill-blue">{{ t.start_time|time:"H:i" }} – {{ t.end_time|time:"H:i" }}</span>
+            <div>
+              <div class="list-row-title">{{ t.subject_name }}{% if t.subject_code %} ({{ t.subject_code }}){% endif %}</div>
+              <div class="list-row-sub">{{ t.faculty_name|default:"Faculty TBA" }} · Room {{ t.classroom|default:"TBA" }}</div>
+            </div>
+          </div>
+          <span class="pill pill-lavender">{{ t.session_type }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="calendar-days"></i></div>
+        <h3>No classes scheduled for {{ today_name }}.</h3>
+        <p>Add timetable entries to display today's classes automatically.</p>
+        <a href="{% url 'academics:timetable_create' %}" class="btn btn-soft btn-sm">Add Entry</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="clipboard-list"></i> Upcoming Assignments</h2>
+      <a href="{% url 'academics:assignment_list' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if upcoming_assignments %}
+      <div class="list-stack">
+        {% for item in upcoming_assignments %}
+        <a href="{% url 'academics:assignment_detail' item.assignment.pk %}" class="list-row">
+          <div style="min-width:0;">
+            <div class="list-row-title">{{ item.assignment.title }}</div>
+            <div class="list-row-sub">{{ item.assignment.subject_name }} · Due {{ item.assignment.due_date|date:"M d, Y" }}</div>
+          </div>
+          <span class="pill {% if item.is_overdue %}pill-danger{% else %}pill-peach{% endif %}">{% if item.is_overdue %}Overdue{% else %}Pending{% endif %}</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="clipboard-check"></i></div>
+        <h3>No pending assignments.</h3>
+        <p>Add an assignment to track deadlines and submissions here.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- EXAMS, NOTIFICATIONS, ANNOUNCEMENTS, ACTIVITIES -->
+<section class="grid grid-2 mb-3">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="file-text"></i> Upcoming Examinations</h2>
+      <a href="{% url 'academics:exam_list' %}" class="btn btn-outline btn-sm">View Schedule</a>
+    </div>
+    {% if upcoming_exams %}
+      <div class="list-stack">
+        {% for exam in upcoming_exams %}
+        <div class="list-row">
+          <div>
+            <div class="list-row-title">{{ exam.subject_name }} — {{ exam.exam_name }}</div>
+            <div class="list-row-sub">{{ exam.exam_date|date:"M d, Y" }} · {{ exam.start_time|time:"H:i" }}–{{ exam.end_time|time:"H:i" }}{% if exam.exam_hall %} · Hall {{ exam.exam_hall }}{% endif %}</div>
+          </div>
+          <span class="pill pill-pink">{% if exam.days_remaining == 0 %}Today{% else %}{{ exam.days_remaining }}d left{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="file-text"></i></div>
+        <h3>No upcoming examinations.</h3>
+        <p>Schedule your internal, model, semester, or practical exams.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="bell"></i> Recent Notifications</h2>
+      <a href="{% url 'services:notification_list' %}" class="btn btn-outline btn-sm">Open Center</a>
+    </div>
+    {% if recent_notifications %}
+      <div class="list-stack">
+        {% for n in recent_notifications %}
+        <div class="list-row" {% if not n.is_read %}style="border-color:#DDD6FE;background:var(--lavender-soft);"{% endif %}>
+          <div>
+            <div class="list-row-title">{{ n.title }}</div>
+            <div class="list-row-sub">{{ n.message|truncatechars:85 }} · {{ n.created_at|timesince }} ago</div>
+          </div>
+          <span class="pill {% if not n.is_read %}pill-lavender{% else %}pill-gray{% endif %}">{% if not n.is_read %}New{% else %}Read{% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="bell-off"></i></div>
+        <h3>No notifications yet.</h3>
+        <p>Alerts for attendance, assignments, fees, and leaves will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="megaphone"></i> Important Announcements</h2>
+      <a href="{% url 'services:announcement_list' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    {% if recent_announcements %}
+      <div class="list-stack">
+        {% for ann in recent_announcements %}
+        <div class="list-row">
+          <div>
+            <div class="list-row-title">{% if ann.is_pinned %}<span class="pill pill-pink" style="margin-right:5px;">Pinned</span>{% endif %}{{ ann.title }}</div>
+            <div class="list-row-sub">{{ ann.content|truncatechars:90 }} · {{ ann.created_at|date:"M d, Y" }}</div>
+          </div>
+          <span class="pill pill-blue">{{ ann.category }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="megaphone"></i></div>
+        <h3>No announcements posted yet.</h3>
+        <p>Important college updates published by administrators will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title"><i data-lucide="activity"></i> Recent Activities</h2>
+    </div>
+    {% if activities %}
+      <div class="list-stack">
+        {% for act in activities %}
+        <div class="list-row">
+          <div class="list-row-left">
+            <span class="stat-icon tone-{{ act.color }}" style="width:34px;height:34px;border-radius:10px;"><i data-lucide="{{ act.icon }}" style="width:16px;height:16px;"></i></span>
+            <div>
+              <div class="list-row-title" style="font-weight:500;">{{ act.text }}</div>
+              <div class="list-row-sub">{{ act.time|timesince }} ago</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="activity"></i></div>
+        <h3>No recent activity yet.</h3>
+        <p>Your recorded actions across courses, attendance, and services appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/charts.js' %}"></script>
+{% endblock %}

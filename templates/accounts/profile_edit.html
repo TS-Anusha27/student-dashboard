@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Edit Profile{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Edit Profile</h1>
+    <p class="page-subtitle">Update your personal, contact, academic, and profile picture details.</p>
+  </div>
+  <a href="{% url 'accounts:profile' %}" class="btn btn-outline"><i data-lucide="arrow-left"></i> Back to Profile</a>
+</div>
+
+<div class="card">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% for field in form %}
+        {% include 'partials/form_field.html' with field=field %}
+      {% endfor %}
+    </div>
+    <datalist id="department-options">
+      {% for d in departments %}<option value="{{ d.name }}">{% endfor %}
+    </datalist>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> Save Changes</button>
+      <a href="{% url 'accounts:profile' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

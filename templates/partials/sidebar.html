@@ -1,0 +1,90 @@
+<aside class="sidebar" aria-label="Main navigation">
+  <div class="sidebar-brand">
+    <div class="brand-mark"><i data-lucide="graduation-cap"></i></div>
+    <div class="brand-text">
+      <strong>EduSphere</strong>
+      <span>Student Portal</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% with url_name=request.resolver_match.url_name ns=request.resolver_match.namespace %}
+    <div class="nav-group-label">Main Menu</div>
+    <a href="{% url 'dashboard:home' %}" class="nav-item {% if ns == 'dashboard' and url_name == 'home' %}active{% endif %}">
+      <i data-lucide="layout-dashboard"></i><span class="nav-label">Dashboard</span>
+    </a>
+    <a href="{% url 'accounts:profile' %}" class="nav-item {% if ns == 'accounts' and url_name in 'profile,profile_edit' %}active{% endif %}">
+      <i data-lucide="user-circle"></i><span class="nav-label">My Profile</span>
+    </a>
+    <a href="{% url 'academics:course_list' %}" class="nav-item {% if ns == 'academics' and 'course' in url_name %}active{% endif %}">
+      <i data-lucide="book-open"></i><span class="nav-label">My Courses</span>
+    </a>
+    <a href="{% url 'academics:timetable_list' %}" class="nav-item {% if ns == 'academics' and 'timetable' in url_name %}active{% endif %}">
+      <i data-lucide="calendar-days"></i><span class="nav-label">Timetable</span>
+    </a>
+
+    <div class="nav-group-label">Academics</div>
+    <a href="{% url 'academics:attendance_list' %}" class="nav-item {% if ns == 'academics' and 'attendance' in url_name %}active{% endif %}">
+      <i data-lucide="check-square"></i><span class="nav-label">Attendance</span>
+    </a>
+    <a href="{% url 'academics:assignment_list' %}" class="nav-item {% if ns == 'academics' and 'assignment' in url_name %}active{% endif %}">
+      <i data-lucide="clipboard-list"></i><span class="nav-label">Assignments</span>
+    </a>
+    <a href="{% url 'academics:material_list' %}" class="nav-item {% if ns == 'academics' and 'material' in url_name %}active{% endif %}">
+      <i data-lucide="folder-open"></i><span class="nav-label">Study Materials</span>
+    </a>
+    <a href="{% url 'academics:exam_list' %}" class="nav-item {% if ns == 'academics' and 'exam' in url_name %}active{% endif %}">
+      <i data-lucide="file-text"></i><span class="nav-label">Examinations</span>
+    </a>
+    <a href="{% url 'academics:result_list' %}" class="nav-item {% if ns == 'academics' and 'result' in url_name or url_name == 'marksheet' %}active{% endif %}">
+      <i data-lucide="award"></i><span class="nav-label">Results &amp; Grades</span>
+    </a>
+
+    <div class="nav-group-label">Student Services</div>
+    <a href="{% url 'services:fee_list' %}" class="nav-item {% if ns == 'services' and 'fee' in url_name or 'payment' in url_name or 'receipt' in url_name %}active{% endif %}">
+      <i data-lucide="wallet"></i><span class="nav-label">Fee Management</span>
+    </a>
+    <a href="{% url 'services:library_list' %}" class="nav-item {% if ns == 'services' and 'library' in url_name %}active{% endif %}">
+      <i data-lucide="library"></i><span class="nav-label">Library Management</span>
+    </a>
+    <a href="{% url 'services:leave_list' %}" class="nav-item {% if ns == 'services' and 'leave' in url_name %}active{% endif %}">
+      <i data-lucide="calendar-off"></i><span class="nav-label">Leave Management</span>
+    </a>
+    <a href="{% url 'services:event_list' %}" class="nav-item {% if ns == 'services' and 'event' in url_name %}active{% endif %}">
+      <i data-lucide="sparkles"></i><span class="nav-label">Events &amp; Activities</span>
+    </a>
+
+    <div class="nav-group-label">Communication</div>
+    <a href="{% url 'services:notification_list' %}" class="nav-item {% if ns == 'services' and 'notification' in url_name %}active{% endif %}">
+      <i data-lucide="bell"></i><span class="nav-label">Notifications</span>
+      {% if unread_notifications_count > 0 %}
+        <span class="nav-badge notif-count-badge">{{ unread_notifications_count }}</span>
+      {% endif %}
+    </a>
+    <a href="{% url 'services:announcement_list' %}" class="nav-item {% if ns == 'services' and 'announcement' in url_name %}active{% endif %}">
+      <i data-lucide="megaphone"></i><span class="nav-label">Announcements</span>
+    </a>
+    <a href="{% url 'services:feedback_list' %}" class="nav-item {% if ns == 'services' and 'feedback' in url_name or 'support' in url_name %}active{% endif %}">
+      <i data-lucide="message-square"></i><span class="nav-label">Feedback &amp; Support</span>
+    </a>
+
+    {% if is_admin_user %}
+    <div class="nav-group-label">Administration</div>
+    <a href="{% url 'dashboard:admin_home' %}" class="nav-item {% if ns == 'dashboard' and 'admin' in url_name %}active{% endif %}">
+      <i data-lucide="shield-check"></i><span class="nav-label">Admin Dashboard</span>
+    </a>
+    {% endif %}
+
+    <div class="nav-group-label">Account</div>
+    <a href="{% url 'accounts:settings' %}" class="nav-item {% if ns == 'accounts' and url_name in 'settings,change_password' %}active{% endif %}">
+      <i data-lucide="settings"></i><span class="nav-label">Settings</span>
+    </a>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="nav-item">
+        <i data-lucide="log-out"></i><span class="nav-label">Logout</span>
+      </button>
+    </form>
+    {% endwith %}
+  </nav>
+</aside>

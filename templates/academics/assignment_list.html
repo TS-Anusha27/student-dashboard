@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}Assignments{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Assignments</h1><p class="page-subtitle">Track due dates, upload submissions, and view evaluation marks &amp; feedback.</p></div>
+  <a href="{% url 'academics:assignment_create' %}" class="btn btn-primary"><i data-lucide="plus"></i> Add Assignment</a>
+</div>
+
+<section class="grid grid-4 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Pending</div><div class="stat-value">{{ counts.Pending }}</div></div><div class="stat-icon tone-peach"><i data-lucide="clock"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Submitted</div><div class="stat-value">{{ counts.Submitted }}</div></div><div class="stat-icon tone-blue"><i data-lucide="upload-cloud"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Evaluated</div><div class="stat-value">{{ counts.Evaluated }}</div></div><div class="stat-icon tone-mint"><i data-lucide="check-circle-2"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Overdue</div><div class="stat-value">{{ counts.Overdue }}</div></div><div class="stat-icon tone-pink"><i data-lucide="alert-circle"></i></div></div>
+</section>
+
+<form class="filter-bar" method="get">
+  <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Search assignments or faculty...">
+  <select name="subject" class="form-select">
+    <option value="">All Subjects</option>
+    {% for s in subjects %}<option value="{{ s }}" {% if s == subject %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <select name="status" class="form-select">
+    <option value="">All Status</option>
+    <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+    <option value="Submitted" {% if status_filter == 'Submitted' %}selected{% endif %}>Submitted</option>
+    <option value="Evaluated" {% if status_filter == 'Evaluated' %}selected{% endif %}>Evaluated</option>
+    <option value="Overdue" {% if status_filter == 'Overdue' %}selected{% endif %}>Overdue</option>
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> Filter</button>
+  {% if q or subject or status_filter %}<a href="{% url 'academics:assignment_list' %}" class="btn btn-outline btn-sm">Clear</a>{% endif %}
+</form>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  {% if page_obj.object_list %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Assignment</th><th>Subject</th><th>Due Date</th><th>Max Marks</th><th>Status</th><th>Score</th><th style="text-align:right;">Actions</th></tr></thead>
+      <tbody>
+        {% for item in page_obj %}
+        <tr>
+          <td class="td-strong"><a href="{% url 'academics:assignment_detail' item.assignment.pk %}">{{ item.assignment.title }}</a></td>
+          <td>{{ item.assignment.subject_name }}</td>
+          <td>{{ item.assignment.due_date|date:"M d, Y" }}</td>
+          <td>{{ item.assignment.max_marks }}</td>
+          <td><span class="pill {% if item.status == 'Evaluated' %}pill-mint{% elif item.status == 'Submitted' %}pill-blue{% elif item.status == 'Overdue' %}pill-danger{% else %}pill-peach{% endif %}">{{ item.status }}</span></td>
+          <td>{% if item.submission and item.submission.is_evaluated %}{{ item.submission.marks_obtained }} / {{ item.assignment.max_marks }}{% else %}—{% endif %}</td>
+          <td>
+            <div class="actions-cell" style="justify-content:flex-end;">
+              <a href="{% url 'academics:assignment_detail' item.assignment.pk %}" class="btn btn-soft btn-sm">View</a>
+              <a href="{% url 'academics:assignment_submit' item.assignment.pk %}" class="btn btn-mint btn-sm">{% if item.submission %}Update{% else %}Submit{% endif %}</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i data-lucide="clipboard-list"></i></div>
+    <h3>No assignments found.</h3>
+    <p>Add your first assignment to track deadlines, upload files, and review marks.</p>
+    <a href="{% url 'academics:assignment_create' %}" class="btn btn-primary btn-sm">Add Assignment</a>
+  </div>
+  {% endif %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% endblock %}

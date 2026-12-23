@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">{{ title }}</h1><p class="page-subtitle">Supported: PDF, DOC/DOCX, PPT/PPTX, XLS/CSV, TXT, and images (max 10 MB).</p></div>
+  <a href="{% url 'academics:material_list' %}" class="btn btn-outline btn-sm">Back</a>
+</div>
+<div class="card" style="max-width:720px;">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-grid">{% for field in form %}{% include 'partials/form_field.html' with field=field %}{% endfor %}</div>
+    <datalist id="subject-options">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><i data-lucide="upload"></i> Upload Material</button>
+      <a href="{% url 'academics:material_list' %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

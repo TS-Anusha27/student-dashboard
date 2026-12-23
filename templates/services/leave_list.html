@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Leave Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Leave Management</h1><p class="page-subtitle">Apply for leave, attach supporting documents, and track approval status.</p></div>
+  <a href="{% url 'services:leave_create' %}" class="btn btn-primary"><i data-lucide="plus"></i> Apply for Leave</a>
+</div>
+
+<section class="grid grid-4 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Pending</div><div class="stat-value">{{ counts.Pending }}</div></div><div class="stat-icon tone-peach"><i data-lucide="clock"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Approved</div><div class="stat-value">{{ counts.Approved }}</div></div><div class="stat-icon tone-mint"><i data-lucide="check-circle-2"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Rejected</div><div class="stat-value">{{ counts.Rejected }}</div></div><div class="stat-icon tone-pink"><i data-lucide="x-circle"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Cancelled</div><div class="stat-value">{{ counts.Cancelled }}</div></div><div class="stat-icon tone-blue"><i data-lucide="ban"></i></div></div>
+</section>
+
+<div class="tabs">
+  <a href="{% url 'services:leave_list' %}" class="tab-link {% if not status_filter %}active{% endif %}">All</a>
+  <a href="?status=Pending" class="tab-link {% if status_filter == 'Pending' %}active{% endif %}">Pending</a>
+  <a href="?status=Approved" class="tab-link {% if status_filter == 'Approved' %}active{% endif %}">Approved</a>
+  <a href="?status=Rejected" class="tab-link {% if status_filter == 'Rejected' %}active{% endif %}">Rejected</a>
+  <a href="?status=Cancelled" class="tab-link {% if status_filter == 'Cancelled' %}active{% endif %}">Cancelled</a>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  {% if page_obj.object_list %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Leave Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Document</th><th>Status</th><th>Remarks</th><th style="text-align:right;">Action</th></tr></thead>
+      <tbody>
+        {% for lv in page_obj %}
+        <tr>
+          <td class="td-strong">{{ lv.leave_type }}</td>
+          <td>{{ lv.start_date|date:"M d" }} – {{ lv.end_date|date:"M d, Y" }}</td>
+          <td>{{ lv.total_days }}</td>
+          <td>{{ lv.reason|truncatechars:50 }}</td>
+          <td>{% if lv.supporting_document %}<a href="{% url 'services:leave_document' lv.pk %}" class="btn btn-soft btn-sm"><i data-lucide="download"></i></a>{% else %}—{% endif %}</td>
+          <td><span class="pill {% if lv.status == 'Approved' %}pill-mint{% elif lv.status == 'Rejected' %}pill-danger{% elif lv.status == 'Cancelled' %}pill-gray{% else %}pill-peach{% endif %}">{{ lv.status }}</span></td>
+          <td>{{ lv.admin_remarks|default:"—" }}</td>
+          <td style="text-align:right;">
+            {% if lv.status == 'Pending' %}
+              <form method="post" action="{% url 'services:leave_cancel' lv.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Cancel this pending leave application?">Cancel</button></form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon"><i data-lucide="calendar-off"></i></div><h3>No leave applications yet.</h3><p>Submit a leave application whenever you need time away from classes.</p><a href="{% url 'services:leave_create' %}" class="btn btn-primary btn-sm">Apply for Leave</a></div>
+  {% endif %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% endblock %}

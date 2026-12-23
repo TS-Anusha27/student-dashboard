@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Fee Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Fee Management</h1><p class="page-subtitle">Track tuition &amp; other fees, record payments, and print official receipts.</p></div>
+  <a href="{% url 'services:fee_create' %}" class="btn btn-primary"><i data-lucide="plus"></i> Add Fee Record</a>
+</div>
+
+<section class="grid grid-3 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Total Fees</div><div class="stat-value">{{ total_fees }}</div></div><div class="stat-icon tone-lavender"><i data-lucide="wallet"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Paid Fees</div><div class="stat-value">{{ total_paid }}</div></div><div class="stat-icon tone-mint"><i data-lucide="check-circle-2"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Pending Fees</div><div class="stat-value">{{ total_pending }}</div></div><div class="stat-icon tone-peach"><i data-lucide="alert-circle"></i></div></div>
+</section>
+
+<form class="filter-bar" method="get">
+  <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Search fee title or notes...">
+  <select name="category" class="form-select"><option value="">All Categories</option>{% for c, l in categories %}<option value="{{ c }}" {% if c == category_filter %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="status" class="form-select"><option value="">All Status</option>{% for s, l in statuses %}<option value="{{ s }}" {% if s == status_filter %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> Filter</button>
+</form>
+
+<div class="card mb-3" style="padding:0;overflow:hidden;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);"><h3 class="card-title"><i data-lucide="wallet"></i> Fee Records</h3></div>
+  {% if fees %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Title</th><th>Category</th><th>Sem</th><th>Total</th><th>Paid</th><th>Pending</th><th>Due Date</th><th>Status</th><th style="text-align:right;">Actions</th></tr></thead>
+      <tbody>
+        {% for f in fees %}
+        <tr>
+          <td class="td-strong">{{ f.title }}</td><td>{{ f.category }}</td><td>{{ f.semester|default:"—" }}</td>
+          <td>{{ f.total_amount }}</td><td>{{ f.paid_amount }}</td><td class="td-strong">{{ f.pending_amount }}</td>
+          <td>{{ f.due_date|date:"M d, Y"|default:"—" }}</td>
+          <td><span class="pill {% if f.status == 'Paid' %}pill-mint{% elif f.status == 'Overdue' %}pill-danger{% elif f.status == 'Partial' %}pill-blue{% else %}pill-peach{% endif %}">{{ f.status }}</span></td>
+          <td>
+            <div class="actions-cell" style="justify-content:flex-end;">
+              {% if f.pending_amount > 0 %}<a href="{% url 'services:payment_create' f.pk %}" class="btn btn-mint btn-sm">Pay</a>{% endif %}
+              <a href="{% url 'services:fee_edit' f.pk %}" class="btn btn-outline btn-sm"><i data-lucide="pencil"></i></a>
+              <form method="post" action="{% url 'services:fee_delete' f.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this fee record and its payments?"><i data-lucide="trash-2"></i></button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon"><i data-lucide="wallet"></i></div><h3>No fee records yet.</h3><p>Add your fee records to track balances, payments, and receipts.</p><a href="{% url 'services:fee_create' %}" class="btn btn-primary btn-sm">Add Fee Record</a></div>
+  {% endif %}
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <h3 class="card-title"><i data-lucide="receipt"></i> Payment History</h3>
+    <form method="get" style="display:flex;gap:8px;"><input type="search" name="pay_q" value="{{ pay_q }}" class="form-input" style="padding:6px 10px;width:220px;" placeholder="Search receipt or ref..."><button type="submit" class="btn btn-soft btn-sm">Search</button></form>
+  </div>
+  {% if payments %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Receipt #</th><th>Fee</th><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th><th style="text-align:right;">Receipt</th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td class="td-strong">{{ p.receipt_number }}</td><td>{{ p.fee_record.title }}</td><td>{{ p.payment_date|date:"M d, Y" }}</td>
+          <td>{{ p.payment_method }}</td><td>{{ p.transaction_reference|default:"—" }}</td><td class="td-strong">{{ p.amount_paid }}</td>
+          <td style="text-align:right;"><a href="{% url 'services:receipt_view' p.pk %}" class="btn btn-blue btn-sm"><i data-lucide="download"></i> Receipt</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>No payment records found.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

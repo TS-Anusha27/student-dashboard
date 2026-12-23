@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Academic Marksheet{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+  <div><h1 class="page-title">Marksheet Preview</h1><p class="page-subtitle">Print or save as PDF directly from your browser.</p></div>
+  <div class="header-actions">
+    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm"><i data-lucide="printer"></i> Print / Save PDF</button>
+    <a href="{% url 'academics:result_list' %}" class="btn btn-outline btn-sm">Back</a>
+  </div>
+</div>
+
+<div class="card" style="padding:32px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--border);padding-bottom:16px;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h2 style="margin:0;font-size:21px;">EduSphere — Academic Marksheet</h2>
+      <div style="font-size:13px;color:var(--text-muted);">{% if semester_filter %}Semester {{ semester_filter }}{% else %}Consolidated Statement of Marks{% endif %}</div>
+    </div>
+    <div style="text-align:right;font-size:12.5px;color:var(--text-muted);">Generated: {{ generated_at|date:"M d, Y H:i" }}</div>
+  </div>
+
+  {% if profile %}
+  <div class="kv-grid mb-3">
+    <div class="kv-item"><div class="kv-label">Student Name</div><div class="kv-val">{{ profile.full_name }}</div></div>
+    <div class="kv-item"><div class="kv-label">Register Number</div><div class="kv-val">{{ profile.register_number }}</div></div>
+    <div class="kv-item"><div class="kv-label">Department</div><div class="kv-val">{{ profile.display_department }}</div></div>
+    <div class="kv-item"><div class="kv-label">Degree / Course</div><div class="kv-val">{{ profile.degree_course }}</div></div>
+  </div>
+  {% endif %}
+
+  {% if results %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Subject</th><th>Sem</th><th>Internal</th><th>Assign.</th><th>Practical</th><th>Theory</th><th>Total</th><th>%</th><th>Grade</th><th>GP</th><th>Credits</th></tr></thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td class="td-strong">{{ r.subject_name }}{% if r.subject_code %} ({{ r.subject_code }}){% endif %}</td>
+          <td>{{ r.semester }}</td><td>{{ r.internal_marks }}</td><td>{{ r.assignment_marks }}</td><td>{{ r.practical_marks }}</td><td>{{ r.theory_marks }}</td>
+          <td class="td-strong">{{ r.total_marks }}/{{ r.max_total_marks }}</td><td>{{ r.percentage }}%</td><td>{{ r.grade|default:"—" }}</td><td>{{ r.grade_points|default:"—" }}</td><td>{{ r.credits }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="grid grid-3 mt-3">
+    <div class="kv-item"><div class="kv-label">Total Marks Obtained</div><div class="kv-val">{{ total_obtained }} / {{ total_max }}</div></div>
+    <div class="kv-item"><div class="kv-label">Overall Percentage</div><div class="kv-val">{% if overall_pct is not None %}{{ overall_pct }}%{% else %}—{% endif %}</div></div>
+    <div class="kv-item"><div class="kv-label">SGPA / CGPA</div><div class="kv-val">{{ sgpa|default:"—" }}</div></div>
+  </div>
+  {% else %}
+  <div class="empty-state"><h3>No results available to display.</h3></div>
+  {% endif %}
+</div>
+{% endblock %}

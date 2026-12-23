@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Access Denied{% endblock %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:40px auto;text-align:center;">
+  <div class="empty-state">
+    <div class="empty-icon" style="background:var(--danger-soft);color:var(--danger);"><i data-lucide="shield-alert"></i></div>
+    <h3>403 — Access Denied</h3>
+    <p>You do not have permission to view or modify this resource.</p>
+    <a href="{% url 'dashboard:home' %}" class="btn btn-primary">Back to Dashboard</a>
+  </div>
+</div>
+{% endblock %}

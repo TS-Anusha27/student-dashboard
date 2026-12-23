@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}{{ assignment.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ assignment.title }}</h1>
+    <p class="page-subtitle">{{ assignment.subject_name }} · Due {{ assignment.due_date|date:"M d, Y" }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'academics:assignment_submit' assignment.pk %}" class="btn btn-primary btn-sm"><i data-lucide="upload"></i> {% if submission %}Edit / Resubmit{% else %}Submit Assignment{% endif %}</a>
+    {% if can_edit %}
+      <a href="{% url 'academics:assignment_edit' assignment.pk %}" class="btn btn-soft btn-sm"><i data-lucide="pencil"></i> Edit</a>
+      <form method="post" action="{% url 'academics:assignment_delete' assignment.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this assignment?"><i data-lucide="trash-2"></i></button></form>
+    {% endif %}
+    <a href="{% url 'academics:assignment_list' %}" class="btn btn-outline btn-sm">Back</a>
+  </div>
+</div>
+
+<div class="grid grid-main-side">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="file-text"></i> Assignment Details</h3>
+      <span class="pill {% if status == 'Evaluated' %}pill-mint{% elif status == 'Submitted' %}pill-blue{% elif status == 'Overdue' %}pill-danger{% else %}pill-peach{% endif %}">{{ status }}</span>
+    </div>
+    <div class="kv-grid mb-2">
+      <div class="kv-item"><div class="kv-label">Subject</div><div class="kv-val">{{ assignment.subject_name }}</div></div>
+      <div class="kv-item"><div class="kv-label">Faculty</div><div class="kv-val">{{ assignment.faculty_name|default:"—" }}</div></div>
+      <div class="kv-item"><div class="kv-label">Assigned Date</div><div class="kv-val">{{ assignment.assigned_date|date:"M d, Y" }}</div></div>
+      <div class="kv-item"><div class="kv-label">Due Date</div><div class="kv-val">{{ assignment.due_date|date:"M d, Y" }}</div></div>
+      <div class="kv-item"><div class="kv-label">Maximum Marks</div><div class="kv-val">{{ assignment.max_marks }}</div></div>
+      <div class="kv-item"><div class="kv-label">Resubmission</div><div class="kv-val">{% if assignment.allow_resubmission %}Allowed{% else %}Not Allowed{% endif %}</div></div>
+    </div>
+    <div class="kv-item">
+      <div class="kv-label">Instructions / Description</div>
+      <div class="kv-val" style="font-weight:400;white-space:pre-line;">{{ assignment.description|default:"No description provided." }}</div>
+    </div>
+    {% if assignment.attachment %}
+      <div class="mt-2"><a href="{% url 'academics:assignment_attachment' assignment.pk %}" class="btn btn-blue btn-sm"><i data-lucide="download"></i> Download Attachment</a></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="upload-cloud"></i> Your Submission</h3></div>
+    {% if submission %}
+      <div class="list-stack">
+        <div class="kv-item"><div class="kv-label">Submitted At</div><div class="kv-val">{{ submission.submitted_at|date:"M d, Y H:i" }}</div></div>
+        <div class="kv-item"><div class="kv-label">Notes</div><div class="kv-val" style="font-weight:400;">{{ submission.notes|default:"—" }}</div></div>
+        {% if submission.uploaded_file %}
+          <a href="{% url 'academics:submission_download' submission.pk %}" class="btn btn-soft btn-sm"><i data-lucide="download"></i> Download Submitted File</a>
+        {% endif %}
+        {% if submission.is_evaluated %}
+          <div class="kv-item" style="background:var(--mint-soft);border-color:var(--mint);">
+            <div class="kv-label" style="color:var(--mint-dark);">Evaluation Marks</div>
+            <div class="kv-val" style="color:var(--mint-dark);">{{ submission.marks_obtained }} / {{ assignment.max_marks }}</div>
+          </div>
+          <div class="kv-item"><div class="kv-label">Faculty Feedback</div><div class="kv-val" style="font-weight:400;">{{ submission.feedback|default:"No feedback entered." }}</div></div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="upload"></i></div>
+        <h3>Not submitted yet</h3>
+        <p>Upload your assignment file or add notes before the deadline.</p>
+        <a href="{% url 'academics:assignment_submit' assignment.pk %}" class="btn btn-primary btn-sm">Submit Now</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

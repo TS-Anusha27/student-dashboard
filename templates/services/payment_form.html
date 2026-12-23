@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Record Payment{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1 class="page-title">Record Fee Payment</h1><p class="page-subtitle">{{ fee.title }} — Pending Balance: <strong>{{ fee.pending_amount }}</strong></p></div><a href="{% url 'services:fee_list' %}" class="btn btn-outline btn-sm">Back</a></div>
+<div class="alert alert-info">Note: This records an offline/external payment reference and generates a receipt. No online payment gateway is processed.</div>
+<div class="card" style="max-width:640px;">
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-grid">{% for field in form %}{% include 'partials/form_field.html' with field=field %}{% endfor %}</div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary"><i data-lucide="check-circle"></i> Record Payment &amp; Generate Receipt</button><a href="{% url 'services:fee_list' %}" class="btn btn-outline">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

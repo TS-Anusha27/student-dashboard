@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Library Management{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Library Management</h1><p class="page-subtitle">Browse available books, view your issued books, borrowing history, overdue items, and fines.</p></div>
+</div>
+
+<section class="grid grid-3 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Currently Issued</div><div class="stat-value">{{ active_count }}</div></div><div class="stat-icon tone-blue"><i data-lucide="book-marked"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Overdue Books</div><div class="stat-value">{{ overdue_count }}</div></div><div class="stat-icon tone-pink"><i data-lucide="alert-triangle"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Pending Fines</div><div class="stat-value">{{ total_fines }}</div></div><div class="stat-icon tone-peach"><i data-lucide="indian-rupee"></i></div></div>
+</section>
+
+<div class="card mb-3" style="padding:0;overflow:hidden;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);"><h3 class="card-title"><i data-lucide="book-marked"></i> My Issued Books &amp; Borrowing History</h3></div>
+  {% if my_issues %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Book</th><th>Issue Date</th><th>Due Date</th><th>Return Date</th><th>Status</th><th>Fine</th></tr></thead>
+      <tbody>
+        {% for i in my_issues %}
+        <tr>
+          <td class="td-strong">{{ i.book.title }}<br><span style="font-size:12px;color:var(--text-muted);font-weight:400;">{{ i.book.author }}</span></td>
+          <td>{{ i.issue_date|date:"M d, Y" }}</td><td>{{ i.due_date|date:"M d, Y" }}</td>
+          <td>{{ i.return_date|date:"M d, Y"|default:"Not returned" }}</td>
+          <td><span class="pill {% if i.status == 'Returned' %}pill-mint{% elif i.status == 'Overdue' %}pill-danger{% else %}pill-blue{% endif %}">{{ i.status }}</span></td>
+          <td>{{ i.fine_amount }}{% if i.fine_amount > 0 and i.fine_paid %} <span class="pill pill-mint">Paid</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>You have no borrowed books recorded yet.</p></div>
+  {% endif %}
+</div>
+
+<form class="filter-bar" method="get">
+  <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Search catalog by title, author, or ISBN...">
+  <select name="category" class="form-select"><option value="">All Categories</option>{% for c in categories %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <select name="availability" class="form-select"><option value="">All Status</option><option value="available" {% if avail == 'available' %}selected{% endif %}>Available</option><option value="unavailable" {% if avail == 'unavailable' %}selected{% endif %}>Unavailable</option></select>
+  <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="search"></i> Search</button>
+</form>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);"><h3 class="card-title"><i data-lucide="library"></i> Library Catalog</h3></div>
+  {% if page_obj.object_list %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Shelf</th><th>Copies</th><th>Availability</th></tr></thead>
+      <tbody>
+        {% for b in page_obj %}
+        <tr>
+          <td class="td-strong">{{ b.title }}</td><td>{{ b.author }}</td><td>{{ b.isbn|default:"—" }}</td><td>{{ b.category|default:"—" }}</td>
+          <td>{{ b.shelf_location|default:"—" }}</td><td>{{ b.available_copies }} / {{ b.total_copies }}</td>
+          <td>{% if b.is_available %}<span class="pill pill-mint">Available</span>{% else %}<span class="pill pill-danger">Unavailable</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon"><i data-lucide="library"></i></div><h3>No books in catalog yet.</h3><p>Administrators can add library books through the Admin Dashboard.</p></div>
+  {% endif %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% endblock %}

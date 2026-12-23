@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Administrator Dashboard</h1>
+    <p class="page-subtitle">Manage students, faculty, academics, services, grading rules, and communications.</p>
+  </div>
+  <div class="header-actions">
+    <a href="/django-admin/" class="btn btn-outline btn-sm" target="_blank"><i data-lucide="database"></i> Django Admin</a>
+    <a href="{% url 'dashboard:admin_module_list' 'grading' %}" class="btn btn-soft btn-sm"><i data-lucide="sliders"></i> Grading Config</a>
+    <a href="{% url 'dashboard:home' %}" class="btn btn-outline btn-sm"><i data-lucide="layout-dashboard"></i> Student View</a>
+  </div>
+</div>
+
+<!-- ADMIN KPI CARDS -->
+<section class="grid grid-4 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Registered Students</div><div class="stat-value">{{ stats.students }}</div></div><div class="stat-icon tone-lavender"><i data-lucide="users"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Faculty Members</div><div class="stat-value">{{ stats.faculty }}</div></div><div class="stat-icon tone-blue"><i data-lucide="user-check"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Pending Leaves</div><div class="stat-value">{{ stats.pending_leaves }}</div></div><div class="stat-icon tone-peach"><i data-lucide="calendar-off"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Open Feedback / Support</div><div class="stat-value">{{ stats.open_feedback|add:stats.open_support }}</div></div><div class="stat-icon tone-pink"><i data-lucide="message-square"></i></div></div>
+</section>
+
+<!-- MODULE LAUNCHER -->
+<div class="card mb-3">
+  <div class="card-header"><h2 class="card-title"><i data-lucide="grid"></i> Management Modules</h2></div>
+  <div class="grid grid-4" style="gap:11px;">
+    {% for m in modules_list %}
+      <a href="{% url 'dashboard:admin_module_list' m.slug %}" class="list-row" style="padding:11px 13px;">
+        <div class="list-row-left">
+          <span class="stat-icon tone-lavender" style="width:34px;height:34px;border-radius:10px;"><i data-lucide="{{ m.icon }}" style="width:16px;height:16px;"></i></span>
+          <span class="list-row-title" style="font-size:13px;">{{ m.title }}</span>
+        </div>
+        <i data-lucide="chevron-right" style="width:15px;height:15px;color:var(--text-muted);"></i>
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="user-plus"></i> Recent Students</h3>
+      <a href="{% url 'dashboard:admin_module_list' 'students' %}" class="btn btn-outline btn-sm">All</a>
+    </div>
+    {% if recent_students %}
+      <div class="list-stack">
+        {% for s in recent_students %}
+        <a href="{% url 'dashboard:admin_student_detail' s.pk %}" class="list-row">
+          <div><div class="list-row-title">{{ s.full_name }}</div><div class="list-row-sub">{{ s.register_number }} · {{ s.display_department }}</div></div>
+          <span class="pill {% if s.user.is_active %}pill-mint{% else %}pill-danger{% endif %}">{% if s.user.is_active %}Active{% else %}Off{% endif %}</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No students registered yet.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="calendar-off"></i> Pending Leave Reviews</h3>
+      <a href="{% url 'dashboard:admin_module_list' 'leaves' %}" class="btn btn-outline btn-sm">Review</a>
+    </div>
+    {% if pending_leaves %}
+      <div class="list-stack">
+        {% for lv in pending_leaves %}
+        <a href="{% url 'dashboard:admin_module_edit' 'leaves' lv.pk %}" class="list-row">
+          <div><div class="list-row-title">{{ lv.student.username }} — {{ lv.leave_type }}</div><div class="list-row-sub">{{ lv.start_date }} to {{ lv.end_date }}</div></div>
+          <span class="pill pill-peach">Pending</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No pending leave applications.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="file-check"></i> Submissions to Evaluate</h3>
+      <a href="{% url 'dashboard:admin_module_list' 'submissions' %}" class="btn btn-outline btn-sm">Open</a>
+    </div>
+    {% if unevaluated_subs %}
+      <div class="list-stack">
+        {% for sub in unevaluated_subs %}
+        <a href="{% url 'dashboard:admin_module_edit' 'submissions' sub.pk %}" class="list-row">
+          <div><div class="list-row-title">{{ sub.assignment.title }}</div><div class="list-row-sub">{{ sub.student.username }} · {{ sub.submitted_at|date:"M d" }}</div></div>
+          <span class="pill pill-blue">Grade</span>
+        </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No submissions waiting evaluation.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

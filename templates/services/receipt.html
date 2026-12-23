@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Receipt {{ payment.receipt_number }}{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+  <div><h1 class="page-title">Payment Receipt</h1><p class="page-subtitle">Receipt #{{ payment.receipt_number }}</p></div>
+  <div class="header-actions">
+    <button type="button" onclick="window.print()" class="btn btn-primary btn-sm"><i data-lucide="printer"></i> Print / Save PDF</button>
+    <a href="{% url 'services:fee_list' %}" class="btn btn-outline btn-sm">Back</a>
+  </div>
+</div>
+<div class="card" style="max-width:740px;margin:0 auto;padding:34px;">
+  <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--border);padding-bottom:16px;margin-bottom:20px;">
+    <div><h2 style="margin:0;">EduSphere — Fee Receipt</h2><div style="font-size:12.5px;color:var(--text-muted);">Official Payment Record</div></div>
+    <div style="text-align:right;"><strong style="font-size:15px;color:var(--lavender-dark);">{{ payment.receipt_number }}</strong><div style="font-size:12px;color:var(--text-muted);">{{ payment.payment_date|date:"M d, Y" }}</div></div>
+  </div>
+  <div class="kv-grid mb-3">
+    <div class="kv-item"><div class="kv-label">Student</div><div class="kv-val">{% if profile %}{{ profile.full_name }} ({{ profile.register_number }}){% else %}{{ payment.student.username }}{% endif %}</div></div>
+    <div class="kv-item"><div class="kv-label">Fee Category</div><div class="kv-val">{{ payment.fee_record.title }} ({{ payment.fee_record.category }})</div></div>
+    <div class="kv-item"><div class="kv-label">Payment Method</div><div class="kv-val">{{ payment.payment_method }}</div></div>
+    <div class="kv-item"><div class="kv-label">Transaction Reference</div><div class="kv-val">{{ payment.transaction_reference|default:"—" }}</div></div>
+    <div class="kv-item" style="background:var(--mint-soft);border-color:var(--mint);"><div class="kv-label" style="color:var(--mint-dark);">Amount Paid</div><div class="kv-val" style="color:var(--mint-dark);font-size:18px;">{{ payment.amount_paid }}</div></div>
+    <div class="kv-item"><div class="kv-label">Remaining Balance</div><div class="kv-val">{{ payment.fee_record.pending_amount }}</div></div>
+  </div>
+  {% if payment.notes %}<div class="kv-item"><div class="kv-label">Notes</div><div class="kv-val" style="font-weight:400;">{{ payment.notes }}</div></div>{% endif %}
+</div>
+{% endblock %}

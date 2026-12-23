@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Examinations{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Examinations</h1><p class="page-subtitle">Manage internal, model, semester, and practical exam schedules.</p></div>
+  <div class="header-actions">
+    <a href="{% url 'academics:exam_download' %}" class="btn btn-blue btn-sm"><i data-lucide="download"></i> Download Timetable</a>
+    <a href="{% url 'academics:exam_create' %}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add Examination</a>
+  </div>
+</div>
+
+<section class="grid grid-3 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Upcoming Exams</div><div class="stat-value">{{ upcoming_count }}</div></div><div class="stat-icon tone-pink"><i data-lucide="calendar-clock"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Completed Exams</div><div class="stat-value">{{ completed_count }}</div></div><div class="stat-icon tone-mint"><i data-lucide="check-circle-2"></i></div></div>
+  <div class="stat-card">
+    <div>
+      <div class="stat-label">Next Countdown</div>
+      {% if next_exam %}
+        <div class="stat-value" style="font-size:19px;">{% if next_exam.days_remaining == 0 %}Today!{% else %}{{ next_exam.days_remaining }} day(s){% endif %}</div>
+        <div class="stat-sub">{{ next_exam.subject_name }} · {{ next_exam.exam_date|date:"M d" }}</div>
+      {% else %}
+        <div class="stat-empty">No upcoming exam.</div>
+      {% endif %}
+    </div>
+    <div class="stat-icon tone-lavender"><i data-lucide="hourglass"></i></div>
+  </div>
+</section>
+
+<form class="filter-bar" method="get">
+  <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Search exam name, subject, or hall...">
+  <select name="exam_type" class="form-select">
+    <option value="">All Types</option>
+    {% for code, label in exam_types %}<option value="{{ code }}" {% if code == exam_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <select name="timing" class="form-select">
+    <option value="">All Schedules</option>
+    <option value="upcoming" {% if timing == 'upcoming' %}selected{% endif %}>Upcoming</option>
+    <option value="completed" {% if timing == 'completed' %}selected{% endif %}>Completed</option>
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> Filter</button>
+</form>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  {% if page_obj.object_list %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Exam Name</th><th>Type</th><th>Subject</th><th>Date &amp; Time</th><th>Hall</th><th>Max Marks</th><th>Countdown</th><th style="text-align:right;">Actions</th></tr></thead>
+      <tbody>
+        {% for e in page_obj %}
+        <tr>
+          <td class="td-strong">{{ e.exam_name }}</td>
+          <td><span class="pill pill-lavender">{{ e.exam_type }}</span></td>
+          <td>{{ e.subject_name }}{% if e.subject_code %} ({{ e.subject_code }}){% endif %}</td>
+          <td>{{ e.exam_date|date:"M d, Y" }}<br><span style="font-size:12px;color:var(--text-muted);">{{ e.start_time|time:"H:i" }}–{{ e.end_time|time:"H:i" }}</span></td>
+          <td>{{ e.exam_hall|default:"—" }}</td>
+          <td>{{ e.max_marks }}</td>
+          <td>{% if e.is_upcoming %}<span class="pill pill-pink">{% if e.days_remaining == 0 %}Today{% else %}{{ e.days_remaining }}d left{% endif %}</span>{% else %}<span class="pill pill-gray">Done</span>{% endif %}</td>
+          <td>
+            <div class="actions-cell" style="justify-content:flex-end;">
+              {% if e.owner_id == request.user.id or is_admin_user %}
+                <a href="{% url 'academics:exam_edit' e.pk %}" class="btn btn-outline btn-sm"><i data-lucide="pencil"></i></a>
+                <form method="post" action="{% url 'academics:exam_delete' e.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this examination?"><i data-lucide="trash-2"></i></button></form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i data-lucide="file-text"></i></div>
+    <h3>No examinations scheduled yet.</h3>
+    <p>Add your examination dates to get countdowns and downloadable timetables.</p>
+    <a href="{% url 'academics:exam_create' %}" class="btn btn-primary btn-sm">Add Examination</a>
+  </div>
+  {% endif %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% endblock %}

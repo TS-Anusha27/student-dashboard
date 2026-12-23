@@ -1,0 +1,56 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button type="button" class="icon-btn" id="sidebarToggle" aria-label="Toggle sidebar">
+      <i data-lucide="panel-left"></i>
+    </button>
+    <form class="search-box" action="{% url 'dashboard:search' %}" method="get" role="search">
+      <i data-lucide="search" class="search-icon"></i>
+      <input type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search courses, assignments, exams, events..." aria-label="Global search">
+    </form>
+  </div>
+
+  <div class="topbar-right">
+    {% if is_admin_user %}
+      <a href="{% url 'dashboard:admin_home' %}" class="btn btn-soft btn-sm no-print" title="Admin Panel">
+        <i data-lucide="shield"></i> Admin Panel
+      </a>
+    {% endif %}
+
+    <a href="{% url 'services:notification_list' %}" class="icon-btn" aria-label="Notifications" title="Notifications">
+      <i data-lucide="bell"></i>
+      {% if unread_notifications_count > 0 %}
+        <span class="notif-dot notif-count-badge">{{ unread_notifications_count }}</span>
+      {% endif %}
+    </a>
+
+    <div class="dropdown">
+      <button type="button" class="profile-trigger" data-dropdown-toggle aria-label="Account menu">
+        {% if current_student_profile and current_student_profile.profile_picture %}
+          <img src="{{ current_student_profile.profile_picture.url }}" alt="{{ current_student_profile.full_name }}" class="avatar">
+        {% else %}
+          <span class="avatar">
+            {% if current_student_profile %}{{ current_student_profile.initials }}{% else %}{{ request.user.username|slice:":2"|upper }}{% endif %}
+          </span>
+        {% endif %}
+        <span class="profile-meta">
+          <span class="name">{% if current_student_profile %}{{ current_student_profile.full_name }}{% else %}{{ request.user.get_full_name|default:request.user.username }}{% endif %}</span>
+          <span class="role">{% if current_student_profile %}{{ current_student_profile.register_number }}{% elif is_admin_user %}Administrator{% else %}Account{% endif %}</span>
+        </span>
+        <i data-lucide="chevron-down" style="width:15px;height:15px;color:var(--text-muted)"></i>
+      </button>
+
+      <div class="dropdown-menu">
+        <a href="{% url 'accounts:profile' %}" class="dropdown-item"><i data-lucide="user"></i> My Profile</a>
+        <a href="{% url 'accounts:settings' %}" class="dropdown-item"><i data-lucide="settings"></i> Settings</a>
+        {% if is_admin_user %}
+          <a href="{% url 'dashboard:admin_home' %}" class="dropdown-item"><i data-lucide="shield-check"></i> Admin Dashboard</a>
+        {% endif %}
+        <div class="dropdown-divider"></div>
+        <form method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="dropdown-item danger"><i data-lucide="log-out"></i> Logout</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</header>

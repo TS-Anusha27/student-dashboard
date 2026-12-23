@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">{{ event.title }}</h1><p class="page-subtitle">{{ event.category }} · {{ event.event_date|date:"M d, Y" }}</p></div>
+  <div class="header-actions">
+    {% if registration and registration.status != 'Cancelled' %}
+      <a href="{% url 'services:event_upload_certificate' registration.pk %}" class="btn btn-blue btn-sm"><i data-lucide="upload"></i> {% if registration.certificate %}Update Certificate{% else %}Upload Certificate{% endif %}</a>
+      <form method="post" action="{% url 'services:event_cancel_registration' event.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Cancel your registration for this event?">Cancel Registration</button></form>
+    {% else %}
+      <form method="post" action="{% url 'services:event_register' event.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm"><i data-lucide="check"></i> Register Now</button></form>
+    {% endif %}
+    <a href="{% url 'services:event_list' %}" class="btn btn-outline btn-sm">Back</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="kv-grid mb-2">
+    <div class="kv-item"><div class="kv-label">Date</div><div class="kv-val">{{ event.event_date|date:"M d, Y" }}</div></div>
+    <div class="kv-item"><div class="kv-label">Time</div><div class="kv-val">{% if event.start_time %}{{ event.start_time|time:"H:i" }}{% if event.end_time %} – {{ event.end_time|time:"H:i" }}{% endif %}{% else %}TBA{% endif %}</div></div>
+    <div class="kv-item"><div class="kv-label">Venue</div><div class="kv-val">{{ event.venue|default:"TBA" }}</div></div>
+    <div class="kv-item"><div class="kv-label">Organizer</div><div class="kv-val">{{ event.organizer|default:"—" }}</div></div>
+    <div class="kv-item"><div class="kv-label">Registration Deadline</div><div class="kv-val">{{ event.registration_deadline|date:"M d, Y"|default:"Open" }}</div></div>
+    <div class="kv-item"><div class="kv-label">Participants</div><div class="kv-val">{{ event.registration_count }}{% if event.max_participants %} / {{ event.max_participants }}{% endif %}</div></div>
+  </div>
+  <div class="kv-item"><div class="kv-label">Description</div><div class="kv-val" style="font-weight:400;white-space:pre-line;">{{ event.description|default:"No description provided." }}</div></div>
+  {% if registration and registration.certificate %}
+    <div class="mt-2"><a href="{% url 'services:certificate_download' registration.pk %}" class="btn btn-mint btn-sm"><i data-lucide="download"></i> Download My Certificate</a></div>
+  {% endif %}
+</div>
+{% endblock %}

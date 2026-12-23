@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Attendance Management</h1>
+    <p class="page-subtitle">Track daily, monthly, and subject-wise attendance with automatic low-attendance warnings.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{% url 'academics:attendance_calendar' %}" class="btn btn-blue btn-sm"><i data-lucide="calendar"></i> Calendar View</a>
+    <a href="{% url 'academics:attendance_create' %}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add Attendance</a>
+  </div>
+</div>
+
+{% if low_subjects %}
+<div class="alert alert-warning">
+  <i data-lucide="alert-triangle" style="width:18px;height:18px;flex-shrink:0;"></i>
+  <div><strong>Low Attendance Alert:</strong> {% for s in low_subjects %}{{ s.subject }} ({{ s.percentage }}%){% if not forloop.last %}, {% endif %}{% endfor %} — below {{ threshold }}%.</div>
+</div>
+{% endif %}
+
+<section class="grid grid-4 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Total Classes</div><div class="stat-value">{{ overall.total }}</div></div><div class="stat-icon tone-blue"><i data-lucide="layers"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Present / Late / Excused</div><div class="stat-value">{{ overall.present|add:overall.late|add:overall.excused }}</div></div><div class="stat-icon tone-mint"><i data-lucide="check-circle"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Absent</div><div class="stat-value">{{ overall.absent }}</div></div><div class="stat-icon tone-pink"><i data-lucide="x-circle"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Overall Percentage</div><div class="stat-value">{% if overall.percentage is not None %}{{ overall.percentage }}%{% else %}—{% endif %}</div></div><div class="stat-icon tone-lavender"><i data-lucide="percent"></i></div></div>
+</section>
+
+{% if subject_rows %}
+<div class="card mb-3">
+  <div class="card-header"><h2 class="card-title"><i data-lucide="bar-chart-3"></i> Subject-wise Attendance</h2></div>
+  <div class="grid grid-2">
+    {% for s in subject_rows %}
+    <div style="padding:12px;border:1px solid var(--border);border-radius:12px;background:#FCFDFE;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:13.5px;color:var(--text);">{{ s.subject }}</strong>
+        <span class="pill {% if s.is_low %}pill-danger{% else %}pill-mint{% endif %}">{{ s.percentage }}%</span>
+      </div>
+      <div class="progress"><div class="progress-bar {% if s.is_low %}progress-danger{% else %}progress-mint{% endif %}" style="width:{{ s.percentage }}%;"></div></div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">Present: {{ s.present }} · Absent: {{ s.absent }} · Total: {{ s.total }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<form class="filter-bar" method="get">
+  <select name="subject" class="form-select">
+    <option value="">All Subjects</option>
+    {% for subj in subjects %}<option value="{{ subj }}" {% if subj == subject_filter %}selected{% endif %}>{{ subj }}</option>{% endfor %}
+  </select>
+  <input type="month" name="month" value="{{ month_filter }}" class="form-input">
+  <input type="date" name="date" value="{{ date_filter }}" class="form-input">
+  <select name="status" class="form-select">
+    <option value="">All Status</option>
+    <option value="Present" {% if status_filter == 'Present' %}selected{% endif %}>Present</option>
+    <option value="Absent" {% if status_filter == 'Absent' %}selected{% endif %}>Absent</option>
+    <option value="Late" {% if status_filter == 'Late' %}selected{% endif %}>Late</option>
+    <option value="Excused" {% if status_filter == 'Excused' %}selected{% endif %}>Excused</option>
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm"><i data-lucide="filter"></i> Filter</button>
+  {% if subject_filter or date_filter or month_filter or status_filter %}<a href="{% url 'academics:attendance_list' %}" class="btn btn-outline btn-sm">Clear</a>{% endif %}
+</form>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  {% if page_obj.object_list %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Date</th><th>Subject</th><th>Session</th><th>Status</th><th>Remarks</th><th style="text-align:right;">Actions</th></tr></thead>
+      <tbody>
+        {% for rec in page_obj %}
+        <tr>
+          <td class="td-strong">{{ rec.date|date:"M d, Y" }}</td>
+          <td>{{ rec.subject_name }}{% if rec.subject_code %} <span class="pill pill-gray">{{ rec.subject_code }}</span>{% endif %}</td>
+          <td>#{{ rec.session_number }}</td>
+          <td><span class="pill {% if rec.status == 'Present' %}pill-mint{% elif rec.status == 'Absent' %}pill-danger{% elif rec.status == 'Late' %}pill-peach{% else %}pill-blue{% endif %}">{{ rec.status }}</span></td>
+          <td>{{ rec.remarks|default:"—" }}</td>
+          <td>
+            <div class="actions-cell" style="justify-content:flex-end;">
+              <a href="{% url 'academics:attendance_edit' rec.pk %}" class="btn btn-outline btn-sm"><i data-lucide="pencil"></i></a>
+              <form method="post" action="{% url 'academics:attendance_delete' rec.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this attendance record?"><i data-lucide="trash-2"></i></button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i data-lucide="check-square"></i></div>
+    <h3>No attendance records found.</h3>
+    <p>Add your first attendance record to start tracking percentages automatically.</p>
+    <a href="{% url 'academics:attendance_create' %}" class="btn btn-primary btn-sm">Add Attendance</a>
+  </div>
+  {% endif %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% endblock %}

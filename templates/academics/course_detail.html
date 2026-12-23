@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.course_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ course.course_name }}</h1>
+    <p class="page-subtitle">{{ course.course_code }} · Semester {{ course.semester }}</p>
+  </div>
+  <div class="header-actions">
+    {% if can_edit %}
+      <a href="{% url 'academics:course_edit' course.pk %}" class="btn btn-soft btn-sm"><i data-lucide="pencil"></i> Edit</a>
+      <form method="post" action="{% url 'academics:course_delete' course.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this course?"><i data-lucide="trash-2"></i> Delete</button>
+      </form>
+    {% endif %}
+    <a href="{% url 'academics:course_list' %}" class="btn btn-outline btn-sm">Back</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="kv-grid">
+    <div class="kv-item"><div class="kv-label">Course Code</div><div class="kv-val">{{ course.course_code }}</div></div>
+    <div class="kv-item"><div class="kv-label">Department</div><div class="kv-val">{{ course.display_department }}</div></div>
+    <div class="kv-item"><div class="kv-label">Semester</div><div class="kv-val">Semester {{ course.semester }}</div></div>
+    <div class="kv-item"><div class="kv-label">Credits</div><div class="kv-val">{{ course.credits }}</div></div>
+    <div class="kv-item"><div class="kv-label">Faculty</div><div class="kv-val">{{ course.display_faculty }}</div></div>
+    <div class="kv-item"><div class="kv-label">Last Updated</div><div class="kv-val">{{ course.updated_at|date:"M d, Y" }}</div></div>
+    <div class="kv-item" style="grid-column:1/-1;"><div class="kv-label">Description</div><div class="kv-val" style="font-weight:400;">{{ course.description|default:"No description provided." }}</div></div>
+  </div>
+</div>
+
+{% if subjects %}
+<div class="card mt-3">
+  <div class="card-header"><h3 class="card-title"><i data-lucide="layers"></i> Linked Subjects</h3></div>
+  <div class="list-stack">{% for s in subjects %}<div class="list-row"><div><div class="list-row-title">{{ s.subject_name }}</div><div class="list-row-sub">{{ s.subject_code }} · {{ s.credits }} credits</div></div></div>{% endfor %}</div>
+</div>
+{% endif %}
+{% endblock %}

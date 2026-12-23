@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit{% else %}Add{% endif %} {{ cfg.singular }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% if is_edit %}Edit{% else %}Add{% endif %} {{ cfg.singular }}</h1>
+    <p class="page-subtitle">{{ cfg.title }} — Administrator Console</p>
+  </div>
+  <a href="{% url 'dashboard:admin_module_list' module_slug %}" class="btn btn-outline btn-sm"><i data-lucide="arrow-left"></i> Back to List</a>
+</div>
+
+<div class="card">
+  {% if is_edit and module_slug == 'leaves' %}
+    <div class="alert alert-info">
+      <div><strong>{{ obj.student.username }}</strong> · {{ obj.leave_type }} ({{ obj.start_date }} to {{ obj.end_date }}, {{ obj.total_days }} day(s)) — Reason: {{ obj.reason }}</div>
+    </div>
+  {% elif is_edit and module_slug == 'submissions' %}
+    <div class="alert alert-info">
+      <div><strong>{{ obj.assignment.title }}</strong> submitted by <strong>{{ obj.student.username }}</strong> on {{ obj.submitted_at|date:"M d, Y H:i" }} (Max Marks: {{ obj.assignment.max_marks }}).
+      {% if obj.uploaded_file %} <a href="{% url 'academics:submission_download' obj.pk %}"><strong>Download File</strong></a>{% endif %}</div>
+    </div>
+  {% elif is_edit and module_slug == 'feedback' or is_edit and module_slug == 'support' %}
+    <div class="alert alert-info">
+      <div><strong>{{ obj.student.username }}</strong> — <strong>{{ obj.subject }}</strong>: {{ obj.description }}</div>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="form-grid">
+      {% for field in form %}
+        {% include 'partials/form_field.html' with field=field %}
+      {% endfor %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><i data-lucide="save"></i> {% if is_edit %}Save Changes{% else %}Create {{ cfg.singular }}{% endif %}</button>
+      <a href="{% url 'dashboard:admin_module_list' module_slug %}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

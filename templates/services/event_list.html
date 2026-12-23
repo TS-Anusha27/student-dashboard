@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Events &amp; Activities{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Events &amp; Activities</h1><p class="page-subtitle">Explore college symposiums, workshops, hackathons, cultural, and sports events.</p></div>
+</div>
+
+<div class="tabs">
+  <a href="?tab=all" class="tab-link {% if tab != 'registered' %}active{% endif %}">All Events</a>
+  <a href="?tab=registered" class="tab-link {% if tab == 'registered' %}active{% endif %}">My Registrations ({{ registered_list|length }})</a>
+</div>
+
+{% if tab == 'registered' %}
+  {% if registered_list %}
+  <div class="grid grid-2">
+    {% for reg in registered_list %}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span class="pill pill-lavender">{{ reg.event.category }}</span>
+        <span class="pill pill-mint">{{ reg.status }}</span>
+      </div>
+      <h3 style="margin:0 0 4px;">{{ reg.event.title }}</h3>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">{{ reg.event.event_date|date:"M d, Y" }} · {{ reg.event.venue|default:"Venue TBA" }}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="{% url 'services:event_detail' reg.event_id %}" class="btn btn-soft btn-sm">View Details</a>
+        <a href="{% url 'services:event_upload_certificate' reg.pk %}" class="btn btn-blue btn-sm"><i data-lucide="upload"></i> {% if reg.certificate %}Update Certificate{% else %}Upload Certificate{% endif %}</a>
+        {% if reg.certificate %}<a href="{% url 'services:certificate_download' reg.pk %}" class="btn btn-mint btn-sm"><i data-lucide="download"></i> Certificate</a>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty-state"><div class="empty-icon"><i data-lucide="sparkles"></i></div><h3>No event registrations yet.</h3><p>Browse upcoming campus events and register to participate.</p></div></div>
+  {% endif %}
+{% else %}
+  <form class="filter-bar" method="get">
+    <input type="search" name="q" value="{{ q }}" class="form-input grow" placeholder="Search events or venues...">
+    <select name="category" class="form-select"><option value="">All Categories</option>{% for c, l in categories %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  </form>
+  {% if event_cards %}
+  <div class="grid grid-3">
+    {% for item in event_cards %}
+    <div class="card card-hover" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="pill pill-pink">{{ item.event.category }}</span>
+        <span class="pill pill-blue">{{ item.event.event_date|date:"M d, Y" }}</span>
+      </div>
+      <div>
+        <h3 style="margin:0 0 4px;font-size:16px;">{{ item.event.title }}</h3>
+        <div style="font-size:12.5px;color:var(--text-muted);">{{ item.event.venue|default:"Venue TBA" }}{% if item.event.organizer %} · {{ item.event.organizer }}{% endif %}</div>
+      </div>
+      {% if item.event.description %}<p style="margin:0;font-size:13px;color:var(--text-secondary);">{{ item.event.description|truncatechars:100 }}</p>{% endif %}
+      <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <a href="{% url 'services:event_detail' item.event.pk %}" class="btn btn-soft btn-sm">View Details</a>
+        {% if item.registration and item.registration.status != 'Cancelled' %}
+          <span class="pill pill-mint">Registered</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty-state"><div class="empty-icon"><i data-lucide="sparkles"></i></div><h3>No events published yet.</h3><p>Events added by the administrator will appear here for registration.</p></div></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

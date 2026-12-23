@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Attendance Calendar{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Attendance Calendar — {{ month_name }} {{ year }}</h1><p class="page-subtitle">{{ total_month_records }} recorded session(s) this month.</p></div>
+  <div class="header-actions">
+    <a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-outline btn-sm">&laquo; Prev</a>
+    <a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-outline btn-sm">Next &raquo;</a>
+    <a href="{% url 'academics:attendance_create' %}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add</a>
+    <a href="{% url 'academics:attendance_list' %}" class="btn btn-soft btn-sm">List View</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="calendar-grid">
+    <div class="cal-head">Mon</div><div class="cal-head">Tue</div><div class="cal-head">Wed</div>
+    <div class="cal-head">Thu</div><div class="cal-head">Fri</div><div class="cal-head">Sat</div><div class="cal-head">Sun</div>
+    {% for week in weeks %}
+      {% for cell in week %}
+        {% if cell is None %}
+          <div class="cal-cell empty"></div>
+        {% else %}
+          <a href="{% url 'academics:attendance_list' %}?date={{ cell.date_str }}" class="cal-cell {% if cell.is_today %}today{% endif %}" style="color:inherit;">
+            <span class="cal-day-num">{{ cell.day }}</span>
+            {% if cell.present_count %}<span class="pill pill-mint" style="font-size:10.5px;padding:1px 6px;">{{ cell.present_count }} Present</span>{% endif %}
+            {% if cell.absent_count %}<span class="pill pill-danger" style="font-size:10.5px;padding:1px 6px;">{{ cell.absent_count }} Absent</span>{% endif %}
+          </a>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

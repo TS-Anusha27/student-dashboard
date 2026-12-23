@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Student Dossier — {{ profile.full_name }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ profile.full_name }}</h1>
+    <p class="page-subtitle">{{ profile.register_number }} · {{ profile.display_department }} · Sem {{ profile.semester }}</p>
+  </div>
+  <div class="header-actions">
+    <form method="post" action="{% url 'dashboard:admin_toggle_student_active' profile.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn {% if profile.user.is_active %}btn-danger{% else %}btn-mint{% endif %} btn-sm">
+        {% if profile.user.is_active %}Deactivate Account{% else %}Activate Account{% endif %}
+      </button>
+    </form>
+    <a href="{% url 'dashboard:admin_module_edit' 'students' profile.pk %}" class="btn btn-soft btn-sm"><i data-lucide="pencil"></i> Edit</a>
+    <a href="{% url 'dashboard:admin_module_list' 'students' %}" class="btn btn-outline btn-sm"><i data-lucide="arrow-left"></i> All Students</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Account Status</div><div class="stat-value" style="font-size:18px;">{% if profile.user.is_active %}Active{% else %}Deactivated{% endif %}</div></div><div class="stat-icon tone-mint"><i data-lucide="user-check"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Attendance</div><div class="stat-value">{% if att_overall.percentage is not None %}{{ att_overall.percentage }}%{% else %}—{% endif %}</div></div><div class="stat-icon tone-lavender"><i data-lucide="check-square"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">CGPA</div><div class="stat-value">{{ cgpa|default:"—" }}</div></div><div class="stat-icon tone-blue"><i data-lucide="award"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Fee Records</div><div class="stat-value">{{ fees|length }}</div></div><div class="stat-icon tone-peach"><i data-lucide="wallet"></i></div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="user"></i> Profile Details</h3></div>
+    <div class="kv-grid">
+      <div class="kv-item"><div class="kv-label">Email</div><div class="kv-val">{{ profile.email }}</div></div>
+      <div class="kv-item"><div class="kv-label">Phone</div><div class="kv-val">{{ profile.phone_number }}</div></div>
+      <div class="kv-item"><div class="kv-label">Degree / Course</div><div class="kv-val">{{ profile.degree_course }}</div></div>
+      <div class="kv-item"><div class="kv-label">Guardian</div><div class="kv-val">{{ profile.guardian_name|default:"—" }} ({{ profile.guardian_phone|default:"—" }})</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3 class="card-title"><i data-lucide="calendar-off"></i> Recent Leave Applications</h3></div>
+    {% if leaves %}
+      <div class="list-stack">{% for lv in leaves %}<div class="list-row"><div><div class="list-row-title">{{ lv.leave_type }}</div><div class="list-row-sub">{{ lv.start_date }} to {{ lv.end_date }}</div></div><span class="pill pill-peach">{{ lv.status }}</span></div>{% endfor %}</div>
+    {% else %}<div class="empty-state"><p>No leave applications.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

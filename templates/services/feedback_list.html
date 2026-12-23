@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Feedback &amp; Support{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Feedback &amp; Support</h1><p class="page-subtitle">Submit feedback, complaints, technical issues, or department inquiries and track responses.</p></div>
+  <div class="header-actions">
+    <a href="{% url 'services:feedback_create' %}" class="btn btn-primary btn-sm"><i data-lucide="message-square-plus"></i> New Feedback</a>
+    <a href="{% url 'services:support_create' %}" class="btn btn-blue btn-sm"><i data-lucide="life-buoy"></i> Support Request</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <a href="?tab=feedback" class="tab-link {% if tab != 'support' %}active{% endif %}">Feedback &amp; Complaints ({{ feedbacks|length }})</a>
+  <a href="?tab=support" class="tab-link {% if tab == 'support' %}active{% endif %}">Support Requests ({{ supports|length }})</a>
+</div>
+
+{% if tab == 'support' %}
+  {% if supports %}
+  <div class="list-stack">
+    {% for s in supports %}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;gap:6px;"><span class="pill pill-blue">{{ s.category }}</span><span class="pill pill-peach">{{ s.priority }}</span><span class="pill {% if s.status == 'Resolved' %}pill-mint{% else %}pill-lavender{% endif %}">{{ s.status }}</span></div>
+        <span style="font-size:12px;color:var(--text-muted);">{{ s.created_at|date:"M d, Y" }}</span>
+      </div>
+      <h3 style="margin:0 0 4px;">{{ s.subject }}</h3>
+      <p style="margin:0;color:var(--text-secondary);">{{ s.description }}</p>
+      {% if s.response %}<div class="alert alert-success mt-2" style="margin-bottom:0;"><div><strong>Response:</strong> {{ s.response }}</div></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty-state"><div class="empty-icon"><i data-lucide="life-buoy"></i></div><h3>No support requests yet.</h3><a href="{% url 'services:support_create' %}" class="btn btn-primary btn-sm">Submit Support Request</a></div></div>
+  {% endif %}
+{% else %}
+  {% if feedbacks %}
+  <div class="list-stack">
+    {% for fb in feedbacks %}
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;gap:6px;"><span class="pill pill-lavender">{{ fb.category }}</span><span class="pill {% if fb.status == 'Resolved' %}pill-mint{% else %}pill-peach{% endif %}">{{ fb.status }}</span>{% if fb.rating %}<span class="pill pill-blue">Rating: {{ fb.rating }}/5</span>{% endif %}</div>
+        <span style="font-size:12px;color:var(--text-muted);">{{ fb.created_at|date:"M d, Y" }}</span>
+      </div>
+      <h3 style="margin:0 0 4px;">{{ fb.subject }}</h3>
+      <p style="margin:0;color:var(--text-secondary);">{{ fb.description }}</p>
+      {% if fb.response %}<div class="alert alert-success mt-2" style="margin-bottom:0;"><div><strong>Response:</strong> {{ fb.response }}</div></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty-state"><div class="empty-icon"><i data-lucide="message-square"></i></div><h3>No feedback submitted yet.</h3><a href="{% url 'services:feedback_create' %}" class="btn btn-primary btn-sm">Submit Feedback</a></div></div>
+  {% endif %}
+{% endif %}
+{% endblock %}

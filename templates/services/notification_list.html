@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Notification Center</h1><p class="page-subtitle">{{ unread_count }} unread notification(s).</p></div>
+  {% if unread_count > 0 %}
+    <form method="post" action="{% url 'services:notification_mark_all_read' %}">{% csrf_token %}<button type="submit" class="btn btn-soft btn-sm"><i data-lucide="check-check"></i> Mark All as Read</button></form>
+  {% endif %}
+</div>
+
+<form class="filter-bar" method="get">
+  <select name="category" class="form-select"><option value="">All Categories</option>{% for c, l in categories %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="status" class="form-select"><option value="">All</option><option value="unread" {% if status_filter == 'unread' %}selected{% endif %}>Unread</option><option value="read" {% if status_filter == 'read' %}selected{% endif %}>Read</option></select>
+  <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+</form>
+
+<div class="card">
+  {% if page_obj.object_list %}
+  <div class="list-stack">
+    {% for n in page_obj %}
+    <div class="list-row notif-item {% if not n.is_read %}unread{% endif %}" style="{% if not n.is_read %}border-color:#DDD6FE;background:var(--lavender-soft);{% endif %}">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;flex-wrap:wrap;">
+          <span class="pill pill-blue">{{ n.get_category_display }}</span>
+          <span style="font-size:11.5px;color:var(--text-muted);">{{ n.created_at|date:"M d, Y H:i" }}</span>
+        </div>
+        <div class="list-row-title">{{ n.title }}</div>
+        <div class="list-row-sub" style="font-size:13px;color:var(--text-secondary);">{{ n.message }}</div>
+      </div>
+      <div class="actions-cell">
+        {% if n.link %}<a href="{{ n.link }}" class="btn btn-outline btn-sm">Open</a>{% endif %}
+        {% if not n.is_read %}<button type="button" class="btn btn-soft btn-sm" data-ajax-read="{% url 'services:notification_mark_read' n.pk %}">Mark Read</button>{% endif %}
+        <form method="post" action="{% url 'services:notification_delete' n.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this notification?"><i data-lucide="trash-2"></i></button></form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon"><i data-lucide="bell-off"></i></div><h3>No notifications yet.</h3><p>Important updates about attendance, assignments, exams, fees, and leaves will appear here.</p></div>
+  {% endif %}
+</div>
+{% include 'partials/pagination.html' with page_obj=page_obj %}
+{% endblock %}

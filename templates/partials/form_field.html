@@ -1,0 +1,24 @@
+<div class="form-group {% if field.field.widget.input_type == 'checkbox' %}{% elif field.name == 'description' or field.name == 'address' or field.name == 'reason' or field.name == 'content' or field.name == 'notes' or field.name == 'instructions' or field.name == 'response' or field.name == 'admin_remarks' or field.name == 'feedback' or field.name == 'message' %}full{% endif %}">
+  {% if field.field.widget.input_type == 'checkbox' %}
+    <label class="checkbox-row">
+      {{ field }}
+      <span>{{ field.label }}</span>
+    </label>
+  {% else %}
+    <label class="form-label" for="{{ field.id_for_label }}">
+      {{ field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}
+    </label>
+    {% if field.field.widget.input_type == 'password' %}
+      <div class="password-wrap">
+        {{ field }}
+        <button type="button" class="pw-toggle" data-target="{{ field.id_for_label }}" aria-label="Show password">
+          <i data-lucide="eye"></i>
+        </button>
+      </div>
+    {% else %}
+      {{ field }}
+    {% endif %}
+  {% endif %}
+  {% if field.help_text %}<div class="form-help">{{ field.help_text }}</div>{% endif %}
+  {% for err in field.errors %}<div class="form-error">{{ err }}</div>{% endfor %}
+</div>

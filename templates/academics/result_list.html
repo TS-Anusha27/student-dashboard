@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Results &amp; Grades{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Results &amp; Grades</h1><p class="page-subtitle">Subject-wise marks, semester comparison, SGPA/CGPA, and printable marksheet.</p></div>
+  <div class="header-actions">
+    <a href="{% url 'academics:marksheet' %}{% if semester_filter %}?semester={{ semester_filter }}{% endif %}" class="btn btn-blue btn-sm"><i data-lucide="printer"></i> Marksheet</a>
+    <a href="{% url 'academics:result_create' %}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add Result</a>
+  </div>
+</div>
+
+{% if not grading_configured %}
+<div class="alert alert-info">
+  <i data-lucide="info" style="width:18px;height:18px;flex-shrink:0;"></i>
+  <div>No official grading configuration has been set by the administrator yet. Grade &amp; grade points can be entered manually, or an admin can configure grade bands in the Admin Dashboard under <strong>Grading Configuration</strong>.</div>
+</div>
+{% endif %}
+
+<section class="grid grid-3 mb-3">
+  <div class="stat-card"><div><div class="stat-label">Overall CGPA</div><div class="stat-value">{{ cgpa|default:"—" }}</div><div class="stat-sub">Credit-weighted from entered records</div></div><div class="stat-icon tone-lavender"><i data-lucide="award"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Current / Selected SGPA</div><div class="stat-value">{{ current_sgpa|default:"—" }}</div></div><div class="stat-icon tone-mint"><i data-lucide="trending-up"></i></div></div>
+  <div class="stat-card"><div><div class="stat-label">Total Result Records</div><div class="stat-value">{{ all_count }}</div></div><div class="stat-icon tone-blue"><i data-lucide="layers"></i></div></div>
+</section>
+
+{% if all_count > 0 %}
+<section class="grid grid-2 mb-3">
+  <div class="card"><div class="card-header"><h3 class="card-title"><i data-lucide="trending-up"></i> Semester Comparison</h3></div><div class="chart-wrap"><canvas id="performanceChart"></canvas></div></div>
+  <div class="card"><div class="card-header"><h3 class="card-title"><i data-lucide="bar-chart-3"></i> Subject-wise Marks (%)</h3></div><div class="chart-wrap"><canvas id="subjectMarksChart"></canvas></div></div>
+</section>
+{% endif %}
+
+<div class="tabs">
+  <a href="{% url 'academics:result_list' %}" class="tab-link {% if not semester_filter %}active{% endif %}">All Semesters</a>
+  {% for sem in semesters %}
+    <a href="?semester={{ sem }}" class="tab-link {% if semester_filter == sem %}active{% endif %}">Semester {{ sem }}</a>
+  {% endfor %}
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  {% if results %}
+  <div class="table-wrap" style="border:none;">
+    <table class="data-table">
+      <thead><tr><th>Subject</th><th>Sem</th><th>Internal</th><th>Assign.</th><th>Pract.</th><th>Theory</th><th>Total</th><th>%</th><th>Grade</th><th>GP</th><th>Credits</th><th style="text-align:right;">Actions</th></tr></thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          <td class="td-strong">{{ r.subject_name }}{% if r.subject_code %} <span class="pill pill-gray">{{ r.subject_code }}</span>{% endif %}</td>
+          <td>{{ r.semester }}</td>
+          <td>{{ r.internal_marks }}</td>
+          <td>{{ r.assignment_marks }}</td>
+          <td>{{ r.practical_marks }}</td>
+          <td>{{ r.theory_marks }}</td>
+          <td class="td-strong">{{ r.total_marks }}/{{ r.max_total_marks }}</td>
+          <td>{{ r.percentage }}%</td>
+          <td>{% if r.grade %}<span class="pill pill-lavender">{{ r.grade }}</span>{% else %}—{% endif %}</td>
+          <td>{{ r.grade_points|default:"—" }}</td>
+          <td>{{ r.credits }}</td>
+          <td>
+            <div class="actions-cell" style="justify-content:flex-end;">
+              <a href="{% url 'academics:result_edit' r.pk %}" class="btn btn-outline btn-sm"><i data-lucide="pencil"></i></a>
+              <form method="post" action="{% url 'academics:result_delete' r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this result record?"><i data-lucide="trash-2"></i></button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon"><i data-lucide="award"></i></div>
+    <h3>No results entered yet.</h3>
+    <p>Add your subject marks to calculate percentages, SGPA, CGPA, and generate marksheets.</p>
+    <a href="{% url 'academics:result_create' %}" class="btn btn-primary btn-sm">Add First Result</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/charts.js' %}"></script>{% endblock %}

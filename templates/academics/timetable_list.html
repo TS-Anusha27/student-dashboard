@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Timetable{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">Timetable</h1><p class="page-subtitle">View your daily and weekly class schedule ({{ total_count }} entries).</p></div>
+  <div class="header-actions">
+    <a href="?view=daily" class="btn {% if view_mode == 'daily' %}btn-soft{% else %}btn-outline{% endif %} btn-sm">Daily View</a>
+    <a href="?view=weekly" class="btn {% if view_mode != 'daily' %}btn-soft{% else %}btn-outline{% endif %} btn-sm">Weekly View</a>
+    <a href="{% url 'academics:timetable_create' %}" class="btn btn-primary btn-sm"><i data-lucide="plus"></i> Add Entry</a>
+  </div>
+</div>
+
+<div class="tabs">
+  <a href="?view=weekly" class="tab-link {% if not day_filter and view_mode != 'daily' %}active{% endif %}">All Days</a>
+  {% for d in days_order %}
+    <a href="?view=daily&day={{ d }}" class="tab-link {% if day_filter == d or view_mode == 'daily' and not day_filter and d == today_name %}active{% endif %}">{{ d|slice:":3" }}{% if d == today_name %} (Today){% endif %}</a>
+  {% endfor %}
+</div>
+
+{% if total_count > 0 %}
+<div class="grid {% if view_mode == 'daily' or day_filter %}grid-1{% else %}grid-2{% endif %}">
+  {% for group in days_data %}
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title"><i data-lucide="calendar-days"></i> {{ group.day }} {% if group.is_today %}<span class="pill pill-lavender">Today</span>{% endif %}</h3>
+      <a href="{% url 'academics:timetable_create' %}?day={{ group.day }}" class="btn btn-outline btn-sm"><i data-lucide="plus"></i></a>
+    </div>
+    {% if group.entries %}
+      <div class="list-stack">
+        {% for t in group.entries %}
+        <div class="list-row">
+          <div style="min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+              <span class="pill pill-blue">{{ t.start_time|time:"H:i" }}–{{ t.end_time|time:"H:i" }}</span>
+              <span class="pill pill-mint">{{ t.session_type }}</span>
+            </div>
+            <div class="list-row-title">{{ t.subject_name }}{% if t.subject_code %} ({{ t.subject_code }}){% endif %}</div>
+            <div class="list-row-sub">{{ t.faculty_name|default:"Faculty TBA" }} · Room {{ t.classroom|default:"TBA" }}</div>
+          </div>
+          {% if t.owner_id == request.user.id or is_admin_user %}
+          <div class="actions-cell">
+            <a href="{% url 'academics:timetable_edit' t.pk %}" class="btn btn-outline btn-sm"><i data-lucide="pencil"></i></a>
+            <form method="post" action="{% url 'academics:timetable_delete' t.pk %}">{% csrf_token %}<button type="submit" class="btn btn-danger btn-sm" data-confirm="Delete this timetable entry?"><i data-lucide="trash-2"></i></button></form>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="margin:0;font-size:13px;color:var(--text-muted);">No classes scheduled.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state">
+  <div class="empty-icon"><i data-lucide="calendar-days"></i></div>
+  <h3>No timetable entries yet.</h3>
+  <p>Add your classes to view your daily and weekly schedules and populate Today's Timetable on your dashboard.</p>
+  <a href="{% url 'academics:timetable_create' %}" class="btn btn-primary btn-sm">Add First Entry</a>
+</div></div>
+{% endif %}
+{% endblock %}

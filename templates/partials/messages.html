@@ -1,0 +1,10 @@
+{% if messages %}
+<div class="toast-container" aria-live="polite">
+  {% for message in messages %}
+    <div class="toast {{ message.tags }}">
+      <div>{{ message }}</div>
+      <button type="button" class="toast-close" aria-label="Dismiss">&times;</button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
