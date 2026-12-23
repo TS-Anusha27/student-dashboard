@@ -63,12 +63,17 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
+
 try:
     import whitenoise  # noqa: F401
     MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
     WHITENOISE_USE_FINDERS = True
 except ImportError:
     pass
+
+if IS_VERCEL:
+    MIDDLEWARE.insert(0, 'config.vercel_db.EnsureVercelMigrationsMiddleware')
 
 ROOT_URLCONF = 'config.urls'
 
@@ -90,8 +95,6 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
-
-IS_VERCEL = bool(os.environ.get('VERCEL') or os.environ.get('VERCEL_ENV'))
 
 DATABASES = {
     'default': {
